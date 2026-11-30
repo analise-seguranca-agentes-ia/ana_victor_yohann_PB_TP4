@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Env
+.env
+
+# OS
+.DS_Store
+
+# Database (o banco oficial fica em fastapi/database.db e deve ser versionado)
+/database.db
+.pytest_cache/
