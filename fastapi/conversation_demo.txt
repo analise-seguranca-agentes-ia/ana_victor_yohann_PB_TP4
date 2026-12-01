@@ -1,0 +1,24 @@
+DEMONSTRAÇÃO - AGENTE DE ATENDIMENTO AO CLIENTE
+Integração: OpenAPI Agents SDK -> function_tool -> POST /classify
+Turno 1 — Cliente: Hi! I was charged two times for my last purchase. Could you help me?
+Ferramenta chamada: classify_customer_intent
+Turno 1 — Agente: Sinto muito pela cobrança duplicada. A classificação preliminar indica **solicitação de reembolso**, mas ela é experimental e precisa ser validada por um atendente.
+
+Envie a data, o valor da compra e os comprovantes das duas cobranças, ocultando dados sensíveis.
+
+Turno 2 — Cliente: What does the classification category means? Does it means that my problem is solved?
+Turno 2 — Agente: “Solicitação de reembolso” é apenas uma previsão sobre o tipo de atendimento relacionado ao seu relato. Ela **não significa que o problema foi resolvido**, nem confirma que um reembolso foi aprovado ou processado.
+
+Como o classificador é experimental e pouco confiável, um atendente deve validar a situação e verificar a cobrança duplicada.
+
+Turno 3 — Cliente: What information should I send to the attendant so they can verify my situation?
+Turno 3 — Agente: Envie ao atendente:
+
+- Data e horário da compra;
+- Valor cobrado e moeda;
+- Nome do estabelecimento;
+- Identificadores ou recibos das duas transações, ocultando dados sensíveis;
+- Forma de pagamento e os últimos quatro dígitos do cartão, se aplicável;
+- Uma captura do extrato mostrando as cobranças duplicadas, ocultando número completo do cartão, códigos e outras informações pessoais.
+
+Nunca envie senha, código de segurança ou número completo do cartão.

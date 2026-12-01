@@ -16,7 +16,7 @@ class User(SQLModel, table=True):
     )
     username: str = Field(index=True, unique=True)
     user_roles: list[str] = Field(
-        default=[UserRole.DEFAULT.name], sa_column=Column(JSON)
+        default_factory=lambda: [UserRole.DEFAULT.name.lower()], sa_column=Column(JSON)
     )
     email: EmailStr | None = Field(default=None, unique=True)
     full_name: str | None = Field(default=None)
