@@ -13,6 +13,7 @@ CLASSIFY_API_URL = os.getenv("CLASSIFY_API_URL", "http://127.0.0.1:8000/classify
 # Set this to a valid JWT token.
 CLASSIFY_API_TOKEN = os.getenv("CLASSIFY_API_TOKEN", "").strip()
 
+
 @function_tool
 async def classify_customer_intent(ticket_text: str) -> str:
     """Classify a customer-support ticket by calling the existent POST /classify API.
@@ -28,63 +29,74 @@ async def classify_customer_intent(ticket_text: str) -> str:
 
     if not normalized_text:
         return json.dumps(
-            {"error": "O texto do ticket não pode estar vazio."},
-            ensure_ascii=False
+            {"error": "O texto do ticket não pode estar vazio."}, ensure_ascii=False
         )
 
     if len(normalized_text) > 2000:
-        return json.dumps({"error": "O texto do ticket deve ter no máxiomo 2000 caracteres."}, ensure_ascii=False)
+        return json.dumps(
+            {"error": "O texto do ticket deve ter no máxiomo 2000 caracteres."},
+            ensure_ascii=False,
+        )
 
     if not CLASSIFY_API_TOKEN:
-        return json.dumps({
-            "error": "CLASSIFY_API_TOKEN não foi encontrado.",
-            "message": (
-                "A API /classify exige um token JWT válido de um usuário com acesso ",
-                "administrador ou padrão. Configure CLASSIFY_API_TOKEN para continuar."
-            )
-        })
+        return json.dumps(
+            {
+                "error": "CLASSIFY_API_TOKEN não foi encontrado.",
+                "message": (
+                    "A API /classify exige um token JWT válido de um usuário com acesso ",
+                    "administrador ou padrão. Configure CLASSIFY_API_TOKEN para continuar.",
+                ),
+            }
+        )
 
     headers = {"Authorization": f"Bearer {CLASSIFY_API_TOKEN}"}
     payload = {"text": normalized_text}
 
     try:
-        async with httpx.AsyncClient(timeout=20) as client:
+        async with httpx.AsyncClient(timeout=20.0) as client:
             response = await client.post(
                 CLASSIFY_API_URL,
                 json=payload,
-                headers=headers
+                headers=headers,
             )
-
-            print(f"[CLASSIFY TOOL] HTTP {response.status_code}")
-
-            if response.is_error:
-                print(f"[CLASSIFY TOOL] Response: {response.text}")
-
             response.raise_for_status()
-
     except httpx.HTTPStatusError as exc:
-        return json.dumps({
-            "error": "HTTP error from classification API",
-            "status_code": exc.response.status_code,
-            "details": exc.response.text
-        }, ensure_ascii=False)
-
-    except httpx.RequestError as exc:
-        print(f"[CLASSIFY TOOL] Connection error: {repr(exc)}")
-
-        return json.dumps({
-            "error": "Connection error",
-            "details": str(exc),
-            "exception": type(exc).__name__,
-            "endpoint": CLASSIFY_API_URL
-        }, ensure_ascii=False)
+        status_code = exc.response.status_code
+        status_messages = {
+            401: "JWT ausente, inválido ou expirado. Verifique CLASSIFY_API_TOKEN.",
+            403: "O usuário do JWT não possui perfil admin ou default.",
+            422: "A API rejeitou o texto enviado. Verifique o formato e o tamanho.",
+            429: "O limite de 30 requisições por minuto foi excedido.",
+        }
+        return json.dumps(
+            {
+                "error": status_messages.get(
+                    status_code,
+                    "A API de classificação retornou um erro HTTP.",
+                ),
+                "status_code": status_code,
+            },
+            ensure_ascii=False,
+        )
+    except httpx.RequestError:
+        return json.dumps(
+            {
+                "error": "Não foi possível conectar à API de classificação.",
+                "endpoint": CLASSIFY_API_URL,
+            },
+            ensure_ascii=False,
+        )
 
     try:
         result: Any = response.json()
     except ValueError:
-        return json.dumps({"error": "A API retornou uma resposta que não é JSON válido."}, ensure_ascii=False)
+        return json.dumps(
+            {"error": "A API retornou uma resposta que não é JSON válido."},
+            ensure_ascii=False,
+        )
 
     return json.dumps(result, ensure_ascii=False)
+
 
 support_agent = Agent(
     name="Customer Support Assistant",
@@ -99,5 +111,5 @@ support_agent = Agent(
     Não invente políticas, prazos, reembolsos ou garantias da empresa. Quando apropriado, sugira informações gerais que o cliente pode fornecer ao atendente.
     Nunca solicite senhas, códigos de segurança ou o número completo de um cartão.
     """,
-    tools=[classify_customer_intent]
+    tools=[classify_customer_intent],
 )
