@@ -9,7 +9,7 @@ Esta implementação atende à tarefa de criar um `Agent`, uma `@function_tool` 
 
 ## 1. Variáveis de ambiente
 
-Linux/macOS (bash ou zsh):
+Linux/macOS:
 
 ```bash
 export OPENAI_API_KEY="sua-chave-da-openai"
