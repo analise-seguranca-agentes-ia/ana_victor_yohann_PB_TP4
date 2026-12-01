@@ -1,15 +1,16 @@
 # TP4 - Projeto de Bloco: Análise e Segurança de Agentes de IA
 
 ## Objetivo
-TP3 do Projeto de Bloco de Análise e Segurança de Agentes de IA, continuação do 
-[TP2](https://github.com/analise-seguranca-agentes-ia/ana_victor_yohann_PB_TP2.git). 
-Este TP consolida o projeto nas seguintes frentes:
+TP4 do Projeto de Bloco de Análise e Segurança de Agentes de IA, continuação do 
+[TP3](https://github.com/analise-seguranca-agentes-ia/ana_victor_yohann_PB_TP3). 
+Este TP dá inteligência real ao sistema e inicia o pentest adversarial, nas seguintes frentes:
 
-- **Modelagem e classificação** implementação de um modelo para prever uma variável numérica derivada, avaliado por $R^2$, $RMSE$, análise por Residual Plot e Q-Q Plot, e formalização do problema de classificação de intenções;
-- **Automação e CI/CD** desenvolvimento de uma suíte de testes com `pytest` e `TestClient` do FastAPI, configuração do pipeline automatizado com GitHub Actions para executar a suíte de testes;
-- **Auditoria ZAP e Planejamento** varredura e correção de falhas de segurança com o OWASP ZAP e elaboração do planejamento do modelo e teste adversarial (`others/planejamento.md`).
+- **Classificador de intenções** treino do classificador com `scikit-learn` (`CountVectorizer` + Regressão Logística), avaliado com matriz de confusão, precisão, recall e F1 por classe, ROC-AUC e comparação com a linha de base, além da busca de hiperparâmetros com `GridSearchCV`;
+- **API e agente** exposição do classificador no endpoint `POST /classify` autenticado por JWT, com o modelo serializado em `joblib`, e um agente autônomo (OpenAI Agents SDK) que consome esse endpoint como ferramenta (`@function_tool`);
+- **Automação e CI/CD** suíte de testes com `pytest` e `TestClient` do FastAPI e pipeline do GitHub Actions executando os testes a cada push e pull request;
+- **Segurança adversarial** auditoria passiva com OWASP ZAP e o pentest adversarial parcial contra a API de outro grupo (JWT attacks, reconhecimento ativo e autorização quebrada), documentado em `pentest/`.
 
-O objetivo é evoluir a inteligência do sistema e garantir a robustez e automação da API, preparando a infraestrutura para o treinamento do modelo de classificação e o teste adversarial das próximas entregas.
+O objetivo é transformar a API em um sistema com inteligência real e, ao mesmo tempo, exercitar a segurança ofensiva atacando a API de um grupo adversário e documentando cada teste com evidências.
 
 ## Equipe
 - Ana Beatriz Rangel Mattos
@@ -43,6 +44,10 @@ ana_victor_yohann_PB_TP4/
 │   ├── database.db              # banco SQLite com usuários e predictions de exemplo
 │   ├── limiter.py               # instância do rate limiter (SlowAPI)
 │   ├── classifier.py            # carrega o modelo treinado uma única vez e faz a classificação
+│   ├── agent.py                 # agente OpenAI Agents SDK + @function_tool que chama POST /classify
+│   ├── demo_agent.py            # executa o agente com Runner.run e grava a conversa de 3 turnos
+│   ├── AGENT_README.md          # como configurar e rodar o agente (env vars e contrato do /classify)
+│   ├── conversation_demo.txt    # transcrição da conversa de demonstração (3 turnos)
 │   ├── modelo/
 │   │   └── classificador_intencoes.joblib  # pipeline CountVectorizer + regressão logística (seção 4 do notebook)
 │   ├── requirements.txt
@@ -395,6 +400,30 @@ justifica a representação do texto com `CountVectorizer`, documenta o risco
 encontrado no teste preliminar (o texto da descrição não separou as classes) e 
 informa a URL pública da API, gerada com Cloudflare Tunnel, que é o alvo 
 autorizado para o pentest dos TP4 e TP5.
+
+## Agente autônomo (OpenAI Agents SDK)
+
+O agente de atendimento ao cliente está em [fastapi/agent.py](fastapi/agent.py): um `Agent`
+(OpenAI Agents SDK) com system prompt de atendimento e uma ferramenta `@function_tool`
+(`classify_customer_intent`) que chama o endpoint `POST /classify` da API com o texto do cliente.
+O script [fastapi/demo_agent.py](fastapi/demo_agent.py) executa o ciclo do agente com `Runner.run`,
+mantendo o histórico entre as mensagens, e grava a conversa de demonstração (3 turnos) em
+[fastapi/conversation_demo.txt](fastapi/conversation_demo.txt).
+
+As variáveis de ambiente necessárias (`OPENAI_API_KEY`, `CLASSIFY_API_URL`, `CLASSIFY_API_TOKEN`)
+e as instruções de execução estão em [fastapi/AGENT_README.md](fastapi/AGENT_README.md). O agente
+trata o resultado do classificador como uma previsão experimental (desempenho próximo ao acaso) que
+precisa de validação humana, e nunca solicita senhas, códigos ou número de cartão.
+
+## Pentest adversarial
+
+A pasta [pentest/](pentest/) reúne a documentação e as evidências do pentest adversarial parcial
+(TP4), em que a API deste grupo ataca a API pública de outro grupo. Cobre JWT attacks (com
+`jwt_tool`: None Attack, Algorithm Confusion e crack de segredo HS256), reconhecimento ativo
+(Kiterunner, Nmap e Gobuster) e autorização quebrada/fuzzing (BOLA, BFLA, IDOR com Burp Intruder e
+fuzzing de parâmetros). Cada teste é documentado com identificação, alvo, execução, resposta,
+evidência e conclusão. O resultado final é consolidado no PDF `Nome1_Nome2_Nome3_PENTEST.pdf`, que
+identifica o grupo adversário e a URL testada.
 
 ## DFD e Tríade CIA
 
